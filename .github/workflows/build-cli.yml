@@ -1,0 +1,125 @@
+name: Build CLI
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. nightly or v0.1.0)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark release as prerelease"
+        required: false
+        default: false
+        type: boolean
+      move_tag:
+        description: "Force-move rolling tag to current commit before publishing"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            asset: tiny-image-cli-linux-x86_64
+            bin: tiny-image-cli
+            musl: true
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            asset: tiny-image-cli-linux-aarch64
+            bin: tiny-image-cli
+            musl: true
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: tiny-image-cli-macos-x86_64
+            bin: tiny-image-cli
+          - os: macos-15
+            target: aarch64-apple-darwin
+            asset: tiny-image-cli-macos-aarch64
+            bin: tiny-image-cli
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            asset: tiny-image-cli-windows-x86_64.exe
+            bin: tiny-image-cli.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install musl-tools
+        if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli
+
+      - name: Build release binary
+        working-directory: cli
+        env:
+          RUSTFLAGS: "-C force-unwind-tables=no"
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Package asset & checksum
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "cli/target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+          (cd dist && sha256sum "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256")
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/*
+
+  publish:
+    name: Publish ${{ inputs.tag }} release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        if: inputs.move_tag
+
+      - name: Move rolling tag ${{ inputs.tag }}
+        if: inputs.move_tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag --force "$TAG" "$GITHUB_SHA"
+          git push origin --force "refs/tags/$TAG"
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate combined SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          sha256sum tiny-image-cli-* | grep -v '\.sha256$' > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: ${{ inputs.tag }}
+          prerelease: ${{ inputs.prerelease }}
+          generate_release_notes: ${{ !inputs.prerelease }}
+          body: ${{ inputs.prerelease && format('Rolling prebuilt binaries built from `main` ({0}).', github.sha) || '' }}
+          files: dist/*

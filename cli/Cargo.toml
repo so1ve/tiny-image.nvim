@@ -1,0 +1,29 @@
+[package]
+name = "tiny-image-cli"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Fast image decoder, SVG rasterizer, and pixel diff helper for tiny-image.nvim"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = [
+  "bmp",
+  "gif",
+  "ico",
+  "jpeg",
+  "png",
+  "tiff",
+  "webp",
+] }
+resvg = { version = "0.45", default-features = false, features = [
+  "text",
+  "system-fonts",
+  "memmap-fonts",
+] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "z"
+panic = "abort"

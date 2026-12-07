@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request: {}
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  rust-cli:
+    name: Rust CLI (fmt + clippy + test)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli
+
+      - name: Check formatting
+        working-directory: cli
+        run: cargo fmt --check
+
+      - name: Run clippy
+        working-directory: cli
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run unit tests
+        working-directory: cli
+        run: cargo test
+
+  neovim-tests:
+    name: Neovim headless tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli
+
+      - name: Build local tiny-image-cli
+        working-directory: cli
+        run: cargo build --release
+
+      - name: Install Neovim nightly
+        run: |
+          curl -fsSL https://github.com/neovim/neovim/releases/download/nightly/nvim-linux-x86_64.tar.gz \
+            -o /tmp/nvim.tar.gz
+          tar -xzf /tmp/nvim.tar.gz -C /tmp
+          echo "/tmp/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Run Lua & CLI integration tests
+        run: |
+          nvim --version
+          nvim --headless -u NONE -l tests/tiny-image.lua
+
+  nightly-release:
+    name: Build & publish nightly CLI binaries
+    needs: [rust-cli, neovim-tests]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-cli.yml
+    with:
+      tag: nightly
+      prerelease: true
+      move_tag: true
