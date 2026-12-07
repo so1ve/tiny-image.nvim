@@ -34,23 +34,28 @@ jobs:
             asset: tiny-image-cli-linux-x86_64
             bin: tiny-image-cli
             musl: true
+            rustflags: "-C force-unwind-tables=no"
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             asset: tiny-image-cli-linux-aarch64
             bin: tiny-image-cli
             musl: true
+            rustflags: "-C force-unwind-tables=no"
           - os: macos-15-intel
             target: x86_64-apple-darwin
             asset: tiny-image-cli-macos-x86_64
             bin: tiny-image-cli
+            rustflags: "-C force-unwind-tables=no"
           - os: macos-15
             target: aarch64-apple-darwin
             asset: tiny-image-cli-macos-aarch64
             bin: tiny-image-cli
+            rustflags: "-C force-unwind-tables=no"
           - os: windows-2022
             target: x86_64-pc-windows-msvc
             asset: tiny-image-cli-windows-x86_64.exe
             bin: tiny-image-cli.exe
+            rustflags: ""
     steps:
       - uses: actions/checkout@v4
 
@@ -69,7 +74,7 @@ jobs:
       - name: Build release binary
         working-directory: cli
         env:
-          RUSTFLAGS: "-C force-unwind-tables=no"
+          RUSTFLAGS: ${{ matrix.rustflags }}
         run: cargo build --release --target ${{ matrix.target }}
 
       - name: Package asset & checksum
