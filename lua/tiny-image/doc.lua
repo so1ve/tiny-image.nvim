@@ -417,7 +417,7 @@ function M.hover(buf)
     end,
   })
 
-  Renderer.set_status(float_buf, { "Loading…" }, "Comment")
+  Renderer.set_status(float_buf, { "Loading..." }, "Comment")
 
   Terminal.detect(function()
     if not active_hover or active_hover.buf ~= float_buf or not vim.api.nvim_win_is_valid(win) then

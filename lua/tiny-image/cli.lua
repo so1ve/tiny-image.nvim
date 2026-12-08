@@ -177,7 +177,7 @@ function M.build(opts, cb)
   end
 
   if not opts.silent then
-    vim.notify("tiny-image: building tiny-image-cli with cargo…", vim.log.levels.INFO)
+    vim.notify("tiny-image: building tiny-image-cli with cargo...", vim.log.levels.INFO)
   end
 
   vim.system({ cargo, "build", "--release" }, { cwd = cli_dir, text = true }, function(res)
@@ -307,7 +307,7 @@ function M.download(opts, cb)
   local tmp_sha = tmp .. ".sha256"
 
   if not opts.silent then
-    vim.notify("tiny-image: downloading " .. target.asset .. "…", vim.log.levels.INFO)
+    vim.notify("tiny-image: downloading " .. target.asset .. "...", vim.log.levels.INFO)
   end
 
   vim.system({ "curl", "-fsSL", "--max-time", "30", "-o", tmp, base_url }, { text = true }, function(res)

@@ -231,7 +231,7 @@ function Placement:info_line(pct)
     zoom_desc = string.format("%d%%", math.floor(self.zoom * 100 + 0.5))
   end
   return string.format(
-    " %s  ·  %dx%d  ·  %s  ·  %s  ·  %s",
+    "%s  %dx%d  %s  %s  %s",
     label,
     self.img.width,
     self.img.height,

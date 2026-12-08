@@ -358,7 +358,7 @@ function M.attach(buf, opts)
   end
 
   if not keep_existing then
-    Renderer.set_status(buf, { "Loading " .. (info.label or "image") .. "…" }, "Comment")
+    Renderer.set_status(buf, { "Loading " .. (info.label or "image") .. "..." }, "Comment")
   end
 
   Terminal.detect(function()
@@ -401,7 +401,7 @@ function M.attach(buf, opts)
           local lines = { "tiny-image: " .. err }
           if asset and asset.width and asset.height then
             lines[#lines + 1] = string.format(
-              "Dimensions: %dx%d · Format: %s · Size: %s",
+              "%dx%d  %s  %s",
               asset.width,
               asset.height,
               (asset.source_format or "unknown"):upper(),

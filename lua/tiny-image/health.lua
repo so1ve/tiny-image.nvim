@@ -62,9 +62,7 @@ function M.check()
   if cli_bin then
     local res = vim.system({ cli_bin, "version" }, { text = true }):wait()
     local ver = res.code == 0 and vim.trim(res.stdout or "") or "unknown"
-    vim.health.ok(
-      string.format("Built-in Rust CLI ready: `%s` (v%s) — handles JPEG/WebP/GIF/BMP/TIFF/ICO/SVG/diff", cli_bin, ver)
-    )
+    vim.health.ok(string.format("Built-in Rust CLI ready: `%s` (v%s)", cli_bin, ver))
   else
     vim.health.warn(
       "Built-in CLI (`tiny-image-cli`) not installed yet",
